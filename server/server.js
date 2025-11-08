@@ -46,6 +46,10 @@ app.get('/', (req, res) => {
   });
 });
 
+// API Routes
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/requests', require('./routes/requests'));
+
 // Socket.io connection handling
 io.on('connection', (socket) => {
   console.log('New client connected:', socket.id);
