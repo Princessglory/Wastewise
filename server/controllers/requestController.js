@@ -43,7 +43,7 @@ const createRequest = async (req, res) => {
 
     // Calculate estimated price
     const area = await ServiceArea.findOne({ code: 'LAG', isActive: true });
-    const estimatedPrice = area ? area.calculatePrice(quantity) : 0;
+    const estimatedPrice = area ? area.calculatePrice(quantity) : quantity * 0.5; // Default $0.50 per kg
 
     // Create request
     const request = await Request.create({

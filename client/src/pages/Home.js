@@ -1,114 +1,174 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchUserRequests, fetchAvailableRequests, acceptRequest, updateRequestStatus } from '../store/slices/requestSlice';
+import { getCurrentUser } from '../store/slices/authSlice';
+import EnhancedRequestCard from '../components/EnhancedRequestCard';
+import SearchAndFilter from '../components/SearchAndFilter';
+import LanguageSelector from '../components/LanguageSelector';
+import { Recycle, Plus, User, Settings } from 'lucide-react';
 
 const Home = () => {
-  return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-primary-50 to-secondary-50 py-20">
-        <div className="container mx-auto px-4 text-center">
-          <h1 className="text-4xl md:text-6xl font-bold text-secondary-800 mb-6">
-            Sustainable E-Waste Management
-            <span className="block text-primary-600">Made Simple</span>
+  const dispatch = useDispatch();
+  const { user, isAuthenticated } = useSelector((state) => state.auth);
+  const { requests, isLoading, error } = useSelector((state) => state.requests);
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      if (user.role === 'collector') {
+        dispatch(fetchAvailableRequests());
+      } else {
+        dispatch(fetchUserRequests());
+      }
+    } else if (isAuthenticated) {
+      dispatch(getCurrentUser());
+    }
+  }, [dispatch, isAuthenticated, user]);
+
+  const handleAcceptRequest = (requestId) => {
+    dispatch(acceptRequest(requestId));
+  };
+
+  const handleUpdateStatus = (requestId, status) => {
+    dispatch(updateRequestStatus({ requestId, status }));
+  };
+
+  const handleContactCustomer = (action, phone) => {
+    if (action === 'call') {
+      window.open(`tel:${phone}`);
+    } else if (action === 'message') {
+      window.open(`sms:${phone}`);
+    }
+  };
+
+  const handleViewLocation = (address) => {
+    // Open in maps
+    window.open(`https://maps.google.com/?q=${encodeURIComponent(address)}`);
+  };
+
+  const handleSearch = (searchTerm) => {
+    // Implement search logic
+    console.log('Search:', searchTerm);
+  };
+
+  const handleFilter = (filters) => {
+    // Implement filter logic
+    console.log('Filters:', filters);
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-secondary-50 dark:bg-secondary-900 flex items-center justify-center">
+        <div className="text-center">
+          <Recycle className="w-16 h-16 text-primary-600 dark:text-primary-400 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-secondary-800 dark:text-secondary-200 mb-2">
+            Welcome to WasteWise
           </h1>
-          <p className="text-xl text-secondary-600 mb-8 max-w-2xl mx-auto">
-            Connect with certified waste collectors in your area. Schedule pickups,
-            track your waste's journey, and contribute to a cleaner, greener planet.
+          <p className="text-secondary-600 dark:text-secondary-400 mb-6">
+            Please log in to access your dashboard
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/register" className="btn-primary text-lg px-8 py-3">
-              Get Started Free
-            </Link>
-            <Link to="/request-pickup" className="btn-secondary text-lg px-8 py-3">
-              Request Pickup
-            </Link>
+          <button className="btn-primary">
+            Login
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-secondary-50 dark:bg-secondary-900">
+      {/* Header */}
+      <header className="bg-white dark:bg-secondary-800 shadow-sm border-b border-secondary-200 dark:border-secondary-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <Recycle className="w-8 h-8 text-primary-600 dark:text-primary-400" />
+              <h1 className="text-xl font-bold text-secondary-800 dark:text-secondary-200">
+                WasteWise
+              </h1>
+            </div>
+            <div className="flex items-center space-x-4">
+              <LanguageSelector />
+              <div className="flex items-center space-x-2">
+                <User className="w-5 h-5 text-secondary-500" />
+                <span className="text-sm text-secondary-700 dark:text-secondary-300">
+                  {user?.name}
+                </span>
+              </div>
+              <button className="p-2 text-secondary-500 hover:text-secondary-700 dark:hover:text-secondary-300">
+                <Settings className="w-5 h-5" />
+              </button>
+            </div>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* Features Section */}
-      <section className="py-16 bg-white">
-        <div className="container mx-auto px-4">
-          <h2 className="text-3xl font-bold text-center text-secondary-800 mb-12">
-            Why Choose WasteWise?
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Welcome Section */}
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold text-secondary-800 dark:text-secondary-200 mb-2">
+            Welcome back, {user?.name}!
           </h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-secondary-800 mb-2">Convenient Pickup</h3>
-              <p className="text-secondary-600">
-                Schedule pickups at your convenience. Our certified collectors come to you.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="w-16 h-16 bg-success-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-secondary-800 mb-2">Certified Collectors</h3>
-              <p className="text-secondary-600">
-                All our collectors are verified and trained in proper e-waste handling.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="w-16 h-16 bg-warning-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-secondary-800 mb-2">Real-time Tracking</h3>
-              <p className="text-secondary-600">
-                Track your waste pickup in real-time and get updates on its journey.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="py-16 bg-secondary-50">
-        <div className="container mx-auto px-4">
-          <div className="grid md:grid-cols-4 gap-8 text-center">
-            <div>
-              <div className="text-3xl font-bold text-primary-600 mb-2">10,000+</div>
-              <div className="text-secondary-600">Pickups Completed</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-primary-600 mb-2">500+</div>
-              <div className="text-secondary-600">Certified Collectors</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-primary-600 mb-2">50</div>
-              <div className="text-secondary-600">Cities Covered</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-primary-600 mb-2">40%</div>
-              <div className="text-secondary-600">Waste Diverted from Landfills</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-16 bg-primary-600 text-white">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold mb-4">Ready to Make a Difference?</h2>
-          <p className="text-xl mb-8 opacity-90">
-            Join thousands of users who are already contributing to a sustainable future.
+          <p className="text-secondary-600 dark:text-secondary-400">
+            {user?.role === 'collector'
+              ? 'Here are the available pickup requests in your area.'
+              : 'Manage your e-waste pickup requests.'
+            }
           </p>
-          <Link to="/register" className="bg-white text-primary-600 px-8 py-3 rounded-lg font-semibold hover:bg-secondary-50 transition-colors">
-            Start Your Journey
-          </Link>
         </div>
-      </section>
+
+        {/* Search and Filter */}
+        <SearchAndFilter onSearch={handleSearch} onFilter={handleFilter} />
+
+        {/* Create Request Button (for users) */}
+        {user?.role === 'user' && (
+          <div className="mb-6">
+            <button className="btn-primary flex items-center space-x-2">
+              <Plus className="w-5 h-5" />
+              <span>Create New Request</span>
+            </button>
+          </div>
+        )}
+
+        {/* Requests List */}
+        <div className="space-y-6">
+          {isLoading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+              <p className="mt-4 text-secondary-600 dark:text-secondary-400">Loading requests...</p>
+            </div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <p className="text-error-600 dark:text-error-400">{error}</p>
+            </div>
+          ) : requests.length === 0 ? (
+            <div className="text-center py-12">
+              <Recycle className="w-16 h-16 text-secondary-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-secondary-800 dark:text-secondary-200 mb-2">
+                No requests found
+              </h3>
+              <p className="text-secondary-600 dark:text-secondary-400">
+                {user?.role === 'collector'
+                  ? 'There are no available pickup requests at the moment.'
+                  : 'You haven\'t created any pickup requests yet.'
+                }
+              </p>
+            </div>
+          ) : (
+            requests.map((request) => (
+              <EnhancedRequestCard
+                key={request._id}
+                request={request}
+                onAccept={handleAcceptRequest}
+                onUpdateStatus={handleUpdateStatus}
+                onContactCustomer={handleContactCustomer}
+                onViewLocation={handleViewLocation}
+                isCollectorView={user?.role === 'collector'}
+              />
+            ))
+          )}
+        </div>
+      </main>
     </div>
   );
 };

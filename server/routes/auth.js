@@ -5,6 +5,7 @@ const {
   login,
   getMe,
   updateProfile,
+  updateVehicleInfo,
   changePassword,
   logout
 } = require('../controllers/authController');
@@ -81,6 +82,7 @@ router.post('/login', loginValidation, login);
 // Protected routes
 router.get('/me', protect, getMe);
 router.put('/profile', protect, updateProfileValidation, updateProfile);
+router.put('/vehicle-info', protect, updateVehicleInfo);
 router.put('/change-password', protect, changePasswordValidation, changePassword);
 router.post('/logout', protect, logout);
 

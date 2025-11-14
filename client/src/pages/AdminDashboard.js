@@ -1,146 +1,189 @@
 import React, { useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import { loadUser } from '../store/slices/authSlice';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchAllRequests, updateRequestStatus } from '../store/slices/requestSlice';
+import { getCurrentUser } from '../store/slices/authSlice';
+import EnhancedRequestCard from '../components/EnhancedRequestCard';
+import SearchAndFilter from '../components/SearchAndFilter';
+import LanguageSelector from '../components/LanguageSelector';
+import { BarChart3, Users, Recycle, TrendingUp, Settings } from 'lucide-react';
 
 const AdminDashboard = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { user, isAuthenticated } = useSelector(state => state.auth);
+  const { user } = useSelector((state) => state.auth);
+  const { requests, isLoading, error } = useSelector((state) => state.requests);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
+    dispatch(getCurrentUser());
+    dispatch(fetchAllRequests());
+  }, [dispatch]);
 
-    if (user?.role !== 'admin') {
-      navigate('/dashboard');
-      return;
-    }
+  const handleUpdateStatus = (requestId, status) => {
+    dispatch(updateRequestStatus({ requestId, status }));
+  };
 
-    dispatch(loadUser());
-  }, [dispatch, isAuthenticated, navigate, user]);
+  const handleViewLocation = (address) => {
+    window.open(`https://maps.google.com/?q=${encodeURIComponent(address)}`);
+  };
 
-  if (!isAuthenticated || !user || user.role !== 'admin') {
-    return <div>Loading...</div>;
-  }
+  const handleSearch = (searchTerm) => {
+    console.log('Search:', searchTerm);
+  };
 
-  const adminStats = [
-    { title: 'Total Users', value: '1,234', change: '+12%', color: 'text-primary-600', bgColor: 'bg-primary-50' },
-    { title: 'Active Collectors', value: '89', change: '+5%', color: 'text-success', bgColor: 'bg-success-50' },
-    { title: 'Pending Requests', value: '156', change: '-8%', color: 'text-warning', bgColor: 'bg-warning-50' },
-    { title: 'Completed Pickups', value: '2,847', change: '+23%', color: 'text-secondary-600', bgColor: 'bg-secondary-50' },
-  ];
+  const handleFilter = (filters) => {
+    console.log('Filters:', filters);
+  };
 
-  const recentActivities = [
-    { type: 'user_registered', message: 'New user John Doe registered', time: '2 minutes ago' },
-    { type: 'request_created', message: 'Pickup request created for Electronics - 5kg', time: '15 minutes ago' },
-    { type: 'collector_verified', message: 'Collector Sarah Johnson verified', time: '1 hour ago' },
-    { type: 'request_completed', message: 'Pickup completed by Mike Wilson', time: '2 hours ago' },
-  ];
+  // Mock stats - in real app, fetch from API
+  const stats = {
+    totalRequests: requests.length,
+    pendingRequests: requests.filter(r => r.status === 'pending').length,
+    completedRequests: requests.filter(r => r.status === 'completed').length,
+    totalUsers: 150, // Mock
+    activeCollectors: 25, // Mock
+  };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="min-h-screen bg-secondary-50 dark:bg-secondary-900">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-secondary-800">
-          Admin Dashboard
-        </h1>
-        <p className="text-secondary-600 mt-2">
-          Monitor platform activity and manage operations.
-        </p>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {adminStats.map((stat, index) => (
-          <div key={index} className={`card ${stat.bgColor}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-secondary-600 text-sm font-medium">{stat.title}</p>
-                <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
-                <p className={`text-sm ${stat.color}`}>{stat.change} from last month</p>
+      <header className="bg-white dark:bg-secondary-800 shadow-sm border-b border-secondary-200 dark:border-secondary-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <BarChart3 className="w-8 h-8 text-primary-600 dark:text-primary-400" />
+              <h1 className="text-xl font-bold text-secondary-800 dark:text-secondary-200">
+                Admin Dashboard
+              </h1>
+            </div>
+            <div className="flex items-center space-x-4">
+              <LanguageSelector />
+              <div className="flex items-center space-x-2">
+                <Users className="w-5 h-5 text-secondary-500" />
+                <span className="text-sm text-secondary-700 dark:text-secondary-300">
+                  {user?.name}
+                </span>
               </div>
-              <div className={`w-12 h-12 rounded-full ${stat.bgColor} flex items-center justify-center`}>
-                <svg className={`w-6 h-6 ${stat.color}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div className="card">
-          <h2 className="text-xl font-semibold text-secondary-800 mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-2 gap-4">
-            <button className="btn-primary">Verify Collector</button>
-            <button className="btn-secondary">View Reports</button>
-            <button className="btn-secondary">Manage Users</button>
-            <button className="btn-secondary">System Settings</button>
-          </div>
-        </div>
-
-        <div className="card">
-          <h2 className="text-xl font-semibold text-secondary-800 mb-4">Platform Health</h2>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <span className="text-secondary-600">Server Status</span>
-              <span className="text-success font-medium">Online</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-secondary-600">Database</span>
-              <span className="text-success font-medium">Healthy</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-secondary-600">API Response Time</span>
-              <span className="text-warning font-medium">120ms</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-secondary-600">Active Sessions</span>
-              <span className="text-primary-600 font-medium">234</span>
+              <button className="p-2 text-secondary-500 hover:text-secondary-700 dark:hover:text-secondary-300">
+                <Settings className="w-5 h-5" />
+              </button>
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Recent Activity */}
-      <div className="card">
-        <h2 className="text-xl font-semibold text-secondary-800 mb-6">Recent Activity</h2>
-        <div className="space-y-4">
-          {recentActivities.map((activity, index) => (
-            <div key={index} className="flex items-center space-x-4 p-4 border border-secondary-200 rounded-lg">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                activity.type === 'user_registered' ? 'bg-primary-100' :
-                activity.type === 'request_created' ? 'bg-warning-100' :
-                activity.type === 'collector_verified' ? 'bg-success-100' :
-                'bg-secondary-100'
-              }`}>
-                <svg className={`w-5 h-5 ${
-                  activity.type === 'user_registered' ? 'text-primary-600' :
-                  activity.type === 'request_created' ? 'text-warning' :
-                  activity.type === 'collector_verified' ? 'text-success' :
-                  'text-secondary-600'
-                }`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={
-                    activity.type === 'user_registered' ? "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" :
-                    activity.type === 'request_created' ? "M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" :
-                    activity.type === 'collector_verified' ? "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" :
-                    "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  } />
-                </svg>
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div className="card">
+            <div className="flex items-center">
+              <div className="p-3 bg-primary-100 dark:bg-primary-900 rounded-lg">
+                <Recycle className="w-6 h-6 text-primary-600 dark:text-primary-400" />
               </div>
-              <div className="flex-1">
-                <p className="text-secondary-800 font-medium">{activity.message}</p>
-                <p className="text-secondary-500 text-sm">{activity.time}</p>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-secondary-600 dark:text-secondary-400">
+                  Total Requests
+                </p>
+                <p className="text-2xl font-bold text-secondary-800 dark:text-secondary-200">
+                  {stats.totalRequests}
+                </p>
               </div>
             </div>
-          ))}
+          </div>
+
+          <div className="card">
+            <div className="flex items-center">
+              <div className="p-3 bg-warning-100 dark:bg-warning-900 rounded-lg">
+                <TrendingUp className="w-6 h-6 text-warning-600 dark:text-warning-400" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-secondary-600 dark:text-secondary-400">
+                  Pending
+                </p>
+                <p className="text-2xl font-bold text-secondary-800 dark:text-secondary-200">
+                  {stats.pendingRequests}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="flex items-center">
+              <div className="p-3 bg-success-100 dark:bg-success-900 rounded-lg">
+                <Recycle className="w-6 h-6 text-success-600 dark:text-success-400" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-secondary-600 dark:text-secondary-400">
+                  Completed
+                </p>
+                <p className="text-2xl font-bold text-secondary-800 dark:text-secondary-200">
+                  {stats.completedRequests}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="flex items-center">
+              <div className="p-3 bg-info-100 dark:bg-info-900 rounded-lg">
+                <Users className="w-6 h-6 text-info-600 dark:text-info-400" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-secondary-600 dark:text-secondary-400">
+                  Active Collectors
+                </p>
+                <p className="text-2xl font-bold text-secondary-800 dark:text-secondary-200">
+                  {stats.activeCollectors}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+
+        {/* Search and Filter */}
+        <SearchAndFilter onSearch={handleSearch} onFilter={handleFilter} />
+
+        {/* Requests Management */}
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-secondary-800 dark:text-secondary-200 mb-4">
+            All Requests
+          </h2>
+        </div>
+
+        {/* Requests List */}
+        <div className="space-y-6">
+          {isLoading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+              <p className="mt-4 text-secondary-600 dark:text-secondary-400">Loading requests...</p>
+            </div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <p className="text-error-600 dark:text-error-400">{error}</p>
+            </div>
+          ) : requests.length === 0 ? (
+            <div className="text-center py-12">
+              <Recycle className="w-16 h-16 text-secondary-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-secondary-800 dark:text-secondary-200 mb-2">
+                No requests found
+              </h3>
+              <p className="text-secondary-600 dark:text-secondary-400">
+                There are no pickup requests in the system yet.
+              </p>
+            </div>
+          ) : (
+            requests.map((request) => (
+              <EnhancedRequestCard
+                key={request._id}
+                request={request}
+                onUpdateStatus={handleUpdateStatus}
+                onViewLocation={handleViewLocation}
+                isCollectorView={false}
+                showActions={true}
+              />
+            ))
+          )}
+        </div>
+      </main>
     </div>
   );
 };

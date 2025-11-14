@@ -34,15 +34,23 @@ const register = async (req, res) => {
       });
     }
 
-    // Create user
-    const user = await User.create({
+    // Prepare user data
+    const userData = {
       name,
       email: email.toLowerCase(),
       password,
       phone,
       address,
       role: role || 'user'
-    });
+    };
+
+    // If registering as collector, add default service areas
+    if (role === 'collector') {
+      userData.serviceAreas = ['General']; // Default service area
+    }
+
+    // Create user
+    const user = await User.create(userData);
 
     // Generate token
     const token = generateToken(user._id);
@@ -250,6 +258,72 @@ const updateProfile = async (req, res) => {
   }
 };
 
+// @desc    Update collector vehicle information
+// @route   PUT /api/auth/vehicle-info
+// @access  Private (Collectors only)
+const updateVehicleInfo = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    if (user.role !== 'collector') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only collectors can update vehicle information'
+      });
+    }
+
+    const { vehicleType, licensePlate, capacity, serviceAreas } = req.body;
+
+    const updates = {};
+    
+    if (vehicleType || licensePlate || capacity) {
+      updates.vehicleInfo = {
+        type: vehicleType || user.vehicleInfo?.type,
+        licensePlate: licensePlate || user.vehicleInfo?.licensePlate,
+        capacity: capacity || user.vehicleInfo?.capacity
+      };
+    }
+
+    if (serviceAreas) {
+      updates.serviceAreas = serviceAreas;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      updates,
+      { new: true, runValidators: true }
+    );
+
+    res.json({
+      success: true,
+      message: 'Vehicle information updated successfully',
+      data: {
+        user: {
+          id: updatedUser._id,
+          name: updatedUser.name,
+          email: updatedUser.email,
+          role: updatedUser.role,
+          vehicleInfo: updatedUser.vehicleInfo,
+          serviceAreas: updatedUser.serviceAreas
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Update vehicle info error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+};
+
 // @desc    Change password
 // @route   PUT /api/auth/change-password
 // @access  Private
@@ -326,6 +400,7 @@ module.exports = {
   login,
   getMe,
   updateProfile,
+  updateVehicleInfo,
   changePassword,
   logout
 };

@@ -1,0 +1,26 @@
+{
+  "name": "wastewise",
+  "version": "1.0.0",
+  "description": "WasteWise - On-demand e-waste pickup platform",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm start",
+    "start": "cd server && npm start",
+    "build": "cd client && npm run build",
+    "install-server": "cd server && npm install",
+    "install-client": "cd client && npm install",
+    "install-all": "npm run install-server && npm run install-client",
+    "heroku-postbuild": "cd client && npm install && npm run build"
+  },
+  "keywords": ["wastewise", "e-waste", "mern", "pickup", "sustainable"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

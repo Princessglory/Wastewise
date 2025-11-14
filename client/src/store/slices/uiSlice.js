@@ -8,11 +8,9 @@ const initialState = {
     data: null,
   },
   notifications: [],
-  loading: {
-    global: false,
-    buttons: {},
-  },
-  theme: 'light',
+  loading: false,
+  theme: 'light', // light, dark
+  language: 'en',
 };
 
 const uiSlice = createSlice({
@@ -40,32 +38,42 @@ const uiSlice = createSlice({
       };
     },
     addNotification: (state, action) => {
-      state.notifications.push({
+      const notification = {
         id: Date.now(),
         type: action.payload.type || 'info',
         message: action.payload.message,
-        autoClose: action.payload.autoClose !== false,
-      });
+        duration: action.payload.duration || 5000,
+      };
+      state.notifications.push(notification);
     },
     removeNotification: (state, action) => {
       state.notifications = state.notifications.filter(
-        notification => notification.id !== action.payload
+        (notification) => notification.id !== action.payload
       );
     },
     clearNotifications: (state) => {
       state.notifications = [];
     },
-    setGlobalLoading: (state, action) => {
-      state.loading.global = action.payload;
-    },
-    setButtonLoading: (state, action) => {
-      state.loading.buttons[action.payload.buttonId] = action.payload.loading;
-    },
-    toggleTheme: (state) => {
-      state.theme = state.theme === 'light' ? 'dark' : 'light';
+    setLoading: (state, action) => {
+      state.loading = action.payload;
     },
     setTheme: (state, action) => {
       state.theme = action.payload;
+      localStorage.setItem('theme', action.payload);
+    },
+    setLanguage: (state, action) => {
+      state.language = action.payload;
+      localStorage.setItem('language', action.payload);
+    },
+    initializeUI: (state) => {
+      const savedTheme = localStorage.getItem('theme');
+      const savedLanguage = localStorage.getItem('language');
+      if (savedTheme) {
+        state.theme = savedTheme;
+      }
+      if (savedLanguage) {
+        state.language = savedLanguage;
+      }
     },
   },
 });
@@ -78,10 +86,10 @@ export const {
   addNotification,
   removeNotification,
   clearNotifications,
-  setGlobalLoading,
-  setButtonLoading,
-  toggleTheme,
+  setLoading,
   setTheme,
+  setLanguage,
+  initializeUI,
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

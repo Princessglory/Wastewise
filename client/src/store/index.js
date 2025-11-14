@@ -6,7 +6,7 @@ import uiReducer from './slices/uiSlice';
 export const store = configureStore({
   reducer: {
     auth: authReducer,
-    request: requestReducer,
+    requests: requestReducer,
     ui: uiReducer,
   },
   middleware: (getDefaultMiddleware) =>
@@ -15,8 +15,5 @@ export const store = configureStore({
         ignoredActions: ['persist/PERSIST', 'persist/REHYDRATE'],
       },
     }),
+  devTools: process.env.NODE_ENV !== 'production',
 });
-
-// TypeScript types (uncomment when converting to TypeScript)
-// export type RootState = ReturnType<typeof store.getState>;
-// export type AppDispatch = typeof store.dispatch;

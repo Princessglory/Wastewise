@@ -1,87 +1,80 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+import { requestsAPI } from '../../utils/api';
 
 // Async thunks
-export const createPickupRequest = createAsyncThunk(
-  'request/createPickupRequest',
-  async (requestData, { rejectWithValue, getState }) => {
+export const createRequest = createAsyncThunk(
+  'requests/createRequest',
+  async (requestData, { rejectWithValue }) => {
     try {
-      const { auth } = getState();
-      const response = await axios.post(`${API_URL}/requests`, requestData, {
-        headers: { Authorization: `Bearer ${auth.token}` }
-      });
-      return response.data;
+      const response = await requestsAPI.createRequest(requestData);
+      return response.data.request;
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(error.response?.data?.message || 'Failed to create request');
     }
   }
 );
 
-export const getUserRequests = createAsyncThunk(
-  'request/getUserRequests',
-  async (_, { rejectWithValue, getState }) => {
+export const fetchUserRequests = createAsyncThunk(
+  'requests/fetchUserRequests',
+  async (_, { rejectWithValue }) => {
     try {
-      const { auth } = getState();
-      const response = await axios.get(`${API_URL}/requests/user`, {
-        headers: { Authorization: `Bearer ${auth.token}` }
-      });
-      return response.data;
+      const response = await requestsAPI.getUserRequests();
+      return response.data.requests;
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch requests');
     }
   }
 );
 
-export const getAvailableRequests = createAsyncThunk(
-  'request/getAvailableRequests',
-  async (_, { rejectWithValue, getState }) => {
+export const fetchAvailableRequests = createAsyncThunk(
+  'requests/fetchAvailableRequests',
+  async (_, { rejectWithValue }) => {
     try {
-      const { auth } = getState();
-      const response = await axios.get(`${API_URL}/requests/available`, {
-        headers: { Authorization: `Bearer ${auth.token}` }
-      });
-      return response.data;
+      const response = await requestsAPI.getAvailableRequests();
+      return response.data.requests;
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch available requests');
     }
   }
 );
 
 export const acceptRequest = createAsyncThunk(
-  'request/acceptRequest',
-  async (requestId, { rejectWithValue, getState }) => {
+  'requests/acceptRequest',
+  async (requestId, { rejectWithValue }) => {
     try {
-      const { auth } = getState();
-      const response = await axios.put(`${API_URL}/requests/${requestId}/accept`, {}, {
-        headers: { Authorization: `Bearer ${auth.token}` }
-      });
-      return response.data;
+      const response = await requestsAPI.acceptRequest(requestId);
+      return { requestId, request: response.data.request };
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(error.response?.data?.message || 'Failed to accept request');
     }
   }
 );
 
 export const updateRequestStatus = createAsyncThunk(
-  'request/updateRequestStatus',
-  async ({ requestId, status, location }, { rejectWithValue, getState }) => {
+  'requests/updateRequestStatus',
+  async ({ requestId, status, location }, { rejectWithValue }) => {
     try {
-      const { auth } = getState();
-      const response = await axios.put(`${API_URL}/requests/${requestId}/status`, {
-        status,
-        location
-      }, {
-        headers: { Authorization: `Bearer ${auth.token}` }
-      });
-      return response.data;
+      const response = await requestsAPI.updateRequestStatus(requestId, { status, location });
+      return { requestId, request: response.data.request };
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(error.response?.data?.message || 'Failed to update request status');
     }
   }
 );
 
+export const fetchAllRequests = createAsyncThunk(
+  'requests/fetchAllRequests',
+  async (params, { rejectWithValue }) => {
+    try {
+      const response = await requestsAPI.getAllRequests(params);
+      return response.data.requests;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch all requests');
+    }
+  }
+);
+
+// Initial state
 const initialState = {
   requests: [],
   currentRequest: null,
@@ -89,13 +82,21 @@ const initialState = {
   error: null,
   filters: {
     status: 'all',
-    type: 'all',
-    dateRange: null,
+    wasteType: 'all',
+    dateRange: 'all',
+    location: '',
+  },
+  pagination: {
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
   },
 };
 
+// Slice
 const requestSlice = createSlice({
-  name: 'request',
+  name: 'requests',
   initialState,
   reducers: {
     clearError: (state) => {
@@ -104,61 +105,103 @@ const requestSlice = createSlice({
     setFilters: (state, action) => {
       state.filters = { ...state.filters, ...action.payload };
     },
-    clearCurrentRequest: (state) => {
-      state.currentRequest = null;
+    clearFilters: (state) => {
+      state.filters = initialState.filters;
+    },
+    setCurrentRequest: (state, action) => {
+      state.currentRequest = action.payload;
+    },
+    updateRequestInList: (state, action) => {
+      const { requestId, updatedRequest } = action.payload;
+      const index = state.requests.findIndex(req => req._id === requestId);
+      if (index !== -1) {
+        state.requests[index] = { ...state.requests[index], ...updatedRequest };
+      }
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(createPickupRequest.pending, (state) => {
+      // Create request
+      .addCase(createRequest.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(createPickupRequest.fulfilled, (state, action) => {
+      .addCase(createRequest.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.requests.unshift(action.payload.request);
-        state.currentRequest = action.payload.request;
+        state.requests.unshift(action.payload);
       })
-      .addCase(createPickupRequest.rejected, (state, action) => {
+      .addCase(createRequest.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      .addCase(getUserRequests.pending, (state) => {
+      // Fetch user requests
+      .addCase(fetchUserRequests.pending, (state) => {
         state.isLoading = true;
       })
-      .addCase(getUserRequests.fulfilled, (state, action) => {
+      .addCase(fetchUserRequests.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.requests = action.payload.requests;
+        state.requests = action.payload;
       })
-      .addCase(getUserRequests.rejected, (state, action) => {
+      .addCase(fetchUserRequests.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      .addCase(getAvailableRequests.pending, (state) => {
+      // Fetch available requests
+      .addCase(fetchAvailableRequests.pending, (state) => {
         state.isLoading = true;
       })
-      .addCase(getAvailableRequests.fulfilled, (state, action) => {
+      .addCase(fetchAvailableRequests.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.requests = action.payload.requests;
+        state.requests = action.payload;
       })
-      .addCase(getAvailableRequests.rejected, (state, action) => {
+      .addCase(fetchAvailableRequests.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
+      })
+      // Accept request
+      .addCase(acceptRequest.pending, (state) => {
+        state.isLoading = true;
       })
       .addCase(acceptRequest.fulfilled, (state, action) => {
-        const index = state.requests.findIndex(req => req._id === action.payload.request._id);
+        state.isLoading = false;
+        const index = state.requests.findIndex(req => req._id === action.payload.requestId);
         if (index !== -1) {
           state.requests[index] = action.payload.request;
         }
       })
+      .addCase(acceptRequest.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+      // Update request status
+      .addCase(updateRequestStatus.pending, (state) => {
+        state.isLoading = true;
+      })
       .addCase(updateRequestStatus.fulfilled, (state, action) => {
-        const index = state.requests.findIndex(req => req._id === action.payload.request._id);
+        state.isLoading = false;
+        const index = state.requests.findIndex(req => req._id === action.payload.requestId);
         if (index !== -1) {
           state.requests[index] = action.payload.request;
         }
+      })
+      .addCase(updateRequestStatus.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+      // Fetch all requests
+      .addCase(fetchAllRequests.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchAllRequests.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.requests = action.payload;
+      })
+      .addCase(fetchAllRequests.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
       });
   },
 });
 
-export const { clearError, setFilters, clearCurrentRequest } = requestSlice.actions;
+export const { clearError, setFilters, clearFilters, setCurrentRequest, updateRequestInList } = requestSlice.actions;
 export default requestSlice.reducer;

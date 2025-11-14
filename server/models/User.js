@@ -87,15 +87,15 @@ const userSchema = new mongoose.Schema({
     type: {
       type: String, // bicycle, motorcycle, car, van, truck
       enum: ['bicycle', 'motorcycle', 'car', 'van', 'truck'],
-      required: function() { return this.role === 'collector'; }
+      required: function() { return this.role === 'collector' && this.isVerified; }
     },
     licensePlate: {
       type: String,
-      required: function() { return this.role === 'collector'; }
+      required: function() { return this.role === 'collector' && this.isVerified; }
     },
     capacity: {
       type: Number, // in kg
-      required: function() { return this.role === 'collector'; }
+      required: function() { return this.role === 'collector' && this.isVerified; }
     }
   },
   serviceAreas: [{
