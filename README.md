@@ -63,10 +63,10 @@ An on-demand e-waste pickup and routing platform built with the MERN stack that 
 ### Installation
 
 1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/wastewise.git
-   cd wastewise
-   ```
+    ```bash
+    git clone https://github.com/Princessglory/Wastewise.git
+    cd Wastewise
+    ```
 
 2. **Install server dependencies**
    ```bash
